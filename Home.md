@@ -94,4 +94,4 @@ flutter build macos
 
 ## To Do
 
-See [todo.md](todo.md).
+See [To-Do](https://github.com/freakinglord/AllSafe/wiki/todo).
