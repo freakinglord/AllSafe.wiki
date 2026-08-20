@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>R4 — Import/Export Mockups</title>
+<style>
+  :root {
+    --bg:       #0D1117;
+    --surface:  #161C24;
+    --border:   #20293A;
+    --text:     #E8EEF6;
+    --muted:    #6B7A8D;
+    --blue:     #4A79C4;
+    --orange:   #FF8800;
+    --error:    #FF453A;
+    --snack-bg: #1A2233;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #080C10;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    padding: 40px 24px;
+  }
+
+  h1 { font-size: 13px; letter-spacing: 3px; color: var(--muted);
+       text-transform: uppercase; margin-bottom: 40px; }
+
+  h2 { font-size: 11px; letter-spacing: 2px; color: var(--muted);
+       text-transform: uppercase; margin: 48px 0 20px; }
+
+  /* ── Flow diagram ─────────────────────────── */
+
+  .flow {
+    display: flex;
+    gap: 0;
+    align-items: flex-start;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .flow-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .flow-node {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+    min-width: 130px;
+  }
+
+  .flow-node.start    { border-color: var(--blue); color: var(--blue); }
+  .flow-node.warn     { border-color: var(--orange); }
+  .flow-node.end      { border-color: var(--muted); color: var(--muted); font-size: 11px; }
+  .flow-node.decision { border-radius: 4px; border-color: var(--muted); color: var(--muted); font-size: 11px; }
+
+  .arrow-h {
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+    color: var(--muted);
+    font-size: 18px;
+    align-self: center;
+    padding-bottom: 24px;
+  }
+
+  .arrow-v {
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  /* ── Phone shell ──────────────────────────── */
+
+  .screens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: flex-start;
+  }
+
+  .screen-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .screen-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .phone {
+    width: 300px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  }
+
+  .notch {
+    height: 28px;
+    background: var(--bg);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .notch-pill {
+    width: 80px; height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+  }
+
+  .appbar {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .appbar-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dirty-dot {
+    width: 6px; height: 6px;
+    background: var(--orange);
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .appbar-actions {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .search-bar {
+    margin: 8px 12px 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .account-list { padding: 4px 0; }
+
+  .account-tile {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .avatar {
+    width: 36px; height: 36px;
+    background: #1A1A1A;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: bold;
+    color: var(--blue);
+    flex-shrink: 0;
+  }
+  .account-info { flex: 1; }
+  .account-name { font-size: 13px; font-weight: 500; }
+  .account-sub  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .chevron { color: var(--muted); font-size: 14px; }
+
+  .overflow-menu { position: relative; }
+  .menu-popup {
+    position: absolute;
+    right: 0; top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    min-width: 120px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 10;
+  }
+  .menu-item {
+    padding: 10px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item.active { color: var(--blue); }
+
+  .fab-wrap { display: flex; justify-content: flex-end; padding: 8px 14px; }
+  .fab {
+    width: 40px; height: 40px;
+    background: var(--blue);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: white; font-weight: 300;
+  }
+
+  .dialog-overlay {
+    background: rgba(0,0,0,0.6);
+    padding: 20px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dialog {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    width: 100%;
+  }
+
+  .dialog-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .dialog-body {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+
+  .dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-ghost   { background: transparent; color: var(--muted); }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-danger  { background: var(--error); color: white; }
+
+  .radio-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .radio-option:last-of-type { border-bottom: none; margin-bottom: 8px; }
+  .radio-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid var(--muted);
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+  .radio-dot.selected {
+    border-color: var(--blue);
+    background: var(--blue);
+    box-shadow: inset 0 0 0 3px var(--surface);
+  }
+  .radio-label { font-size: 12px; font-weight: 500; }
+  .radio-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .warn-icon { font-size: 24px; margin-bottom: 10px; }
+
+  .conflict-list {
+    list-style: none;
+    margin: 8px 0 16px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .conflict-list li { padding: 2px 0; }
+  .conflict-list li::before { content: "· "; color: var(--blue); }
+
+  .snackbar {
+    margin: 0 12px 12px;
+    background: var(--snack-bg);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .snackbar-dot { color: var(--blue); }
+</style>
+</head>
+<body>
+
+<h1>R4 — Import / Export · UI Mockups</h1>
+
+<!-- ── FLOW ──────────────────────────────────────────────── -->
+<h2>Flow</h2>
+<div class="flow">
+
+  <div class="flow-col">
+    <div class="flow-node start">AccountListScreen<br><small>⋮ overflow menu</small></div>
+  </div>
+
+  <div class="arrow-h">→</div>
+
+  <div class="flow-col">
+    <div class="flow-node">Format picker<br><small>JSON · CSV</small></div>
+    <div class="arrow-v" style="margin-top:4px">↓</div>
+    <div class="flow-node warn">⚠ Plaintext warning</div>
+    <div class="arrow-v">↓</div>
+    <div class="flow-node">FilePicker.saveFile</div>
+    <div class="arrow-v">↓</div>
+    <div class="flow-node end">Snackbar: Exported N accounts</div>
+  </div>
+
+  <div style="width:60px"></div>
+
+  <div class="flow-col">
+    <div class="flow-node">FilePicker.pickFiles<br><small>.json or .csv</small></div>
+    <div class="arrow-v">↓</div>
+    <div class="flow-node decision">ID conflicts?</div>
+    <div class="arrow-v">↓</div>
+    <div class="flow-node warn">Conflict dialog<br><small>Skip · Replace · Cancel</small></div>
+    <div class="arrow-v">↓</div>
+    <div class="flow-node">Merge → isDirty = true</div>
+    <div class="arrow-v">↓</div>
+    <div class="flow-node end">Snackbar: Imported N accounts</div>
+  </div>
+
+</div>
+
+<!-- ── SCREENS ───────────────────────────────────────────── -->
+<h2>Screens</h2>
+<div class="screens">
+
+  <!-- 1. Account list + overflow menu -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="notch"><div class="notch-pill"></div></div>
+      <div class="appbar">
+        <div class="appbar-title">
+          🛡 <span>SAFE</span> <span class="dirty-dot"></span>
+        </div>
+        <div class="appbar-actions">
+          <span>💾</span>
+          <span>🔒</span>
+          <div class="overflow-menu">
+            <span style="color:var(--blue)">⋮</span>
+            <div class="menu-popup">
+              <div class="menu-item active">Import</div>
+              <div class="menu-item active">Export</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="search-bar">🔍 &nbsp;Search accounts...</div>
+      <div class="account-list">
+        <div class="account-tile">
+          <div class="avatar">G</div>
+          <div class="account-info">
+            <div class="account-name">GitHub</div>
+            <div class="account-sub">user@email.com</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+        <div class="account-tile">
+          <div class="avatar">N</div>
+          <div class="account-info">
+            <div class="account-name">Netflix</div>
+            <div class="account-sub">user@email.com</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+        <div class="account-tile">
+          <div class="avatar">A</div>
+          <div class="account-info">
+            <div class="account-name">Amazon</div>
+            <div class="account-sub">user@email.com</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+      </div>
+      <div class="fab-wrap"><div class="fab">+</div></div>
+    </div>
+    <div class="screen-label">1 · Entry point</div>
+  </div>
+
+  <!-- 2. Export format picker -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="notch"><div class="notch-pill"></div></div>
+      <div class="appbar">
+        <div class="appbar-title">🛡 <span>SAFE</span></div>
+        <div class="appbar-actions"><span>💾</span><span>🔒</span><span>⋮</span></div>
+      </div>
+      <div class="search-bar">🔍 &nbsp;Search accounts...</div>
+      <div class="dialog-overlay" style="min-height:280px">
+        <div class="dialog">
+          <div class="dialog-title">Export Accounts</div>
+          <div class="radio-option">
+            <div class="radio-dot selected"></div>
+            <div>
+              <div class="radio-label">JSON &nbsp;<small style="color:var(--muted)">.json</small></div>
+              <div class="radio-sub">AllSafe native format</div>
+            </div>
+          </div>
+          <div class="radio-option">
+            <div class="radio-dot"></div>
+            <div>
+              <div class="radio-label">CSV &nbsp;<small style="color:var(--muted)">.csv</small></div>
+              <div class="radio-sub">Bitwarden · 1Password · LastPass</div>
+            </div>
+          </div>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost">CANCEL</button>
+            <button class="btn btn-primary">EXPORT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">2 · Export format</div>
+  </div>
+
+  <!-- 3. Plaintext warning -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="notch"><div class="notch-pill"></div></div>
+      <div class="appbar">
+        <div class="appbar-title">🛡 <span>SAFE</span></div>
+        <div class="appbar-actions"><span>💾</span><span>🔒</span><span>⋮</span></div>
+      </div>
+      <div class="search-bar">🔍 &nbsp;Search accounts...</div>
+      <div class="dialog-overlay" style="min-height:280px">
+        <div class="dialog">
+          <div class="warn-icon">⚠️</div>
+          <div class="dialog-title">Unencrypted Export</div>
+          <div class="dialog-body">
+            The exported file will contain all passwords in plain text.<br><br>
+            Store it somewhere secure and delete it when no longer needed.
+          </div>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost">CANCEL</button>
+            <button class="btn btn-danger">EXPORT ANYWAY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">3 · Plaintext warning</div>
+  </div>
+
+  <!-- 4. Import conflict -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="notch"><div class="notch-pill"></div></div>
+      <div class="appbar">
+        <div class="appbar-title">🛡 <span>SAFE</span></div>
+        <div class="appbar-actions"><span>💾</span><span>🔒</span><span>⋮</span></div>
+      </div>
+      <div class="search-bar">🔍 &nbsp;Search accounts...</div>
+      <div class="dialog-overlay" style="min-height:280px">
+        <div class="dialog">
+          <div class="dialog-title">Import Conflicts</div>
+          <div class="dialog-body">3 accounts already exist:</div>
+          <ul class="conflict-list">
+            <li>GitHub</li>
+            <li>Netflix</li>
+            <li>Amazon</li>
+          </ul>
+          <div class="dialog-actions">
+            <button class="btn btn-ghost">CANCEL</button>
+            <button class="btn btn-ghost" style="color:var(--muted)">SKIP</button>
+            <button class="btn btn-primary">REPLACE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="screen-label">4 · Import conflicts</div>
+  </div>
+
+  <!-- 5. Post-export snackbar -->
+  <div class="screen-wrap">
+    <div class="phone">
+      <div class="notch"><div class="notch-pill"></div></div>
+      <div class="appbar">
+        <div class="appbar-title">🛡 <span>SAFE</span></div>
+        <div class="appbar-actions"><span>💾</span><span>🔒</span><span>⋮</span></div>
+      </div>
+      <div class="search-bar">🔍 &nbsp;Search accounts...</div>
+      <div class="account-list">
+        <div class="account-tile">
+          <div class="avatar">G</div>
+          <div class="account-info">
+            <div class="account-name">GitHub</div>
+            <div class="account-sub">user@email.com</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+        <div class="account-tile">
+          <div class="avatar">N</div>
+          <div class="account-info">
+            <div class="account-name">Netflix</div>
+            <div class="account-sub">user@email.com</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+        <div class="account-tile">
+          <div class="avatar">A</div>
+          <div class="account-info">
+            <div class="account-name">Amazon</div>
+            <div class="account-sub">user@email.com</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+      </div>
+      <div class="fab-wrap"><div class="fab">+</div></div>
+      <div class="snackbar"><span class="snackbar-dot">✓</span> Exported 8 accounts</div>
+    </div>
+    <div class="screen-label">5 · Post-export</div>
+  </div>
+
+</div>
+</body>
+</html>
