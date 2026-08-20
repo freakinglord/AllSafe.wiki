@@ -1,7 +1,7 @@
 # Features / To Do
 - [ ] Add import/export feature — plain JSON/CSV export behind a plaintext warning, with conflict resolution on import. See [R4-import_export_feature.md](R4-import_export_feature.md).
-- [ ] Add checkboxes to what kind of password to generate (e.g. weird characters, only alphanumeric, length)
-- [ ] Add alert if password is re-used in other accounts
+- [ ] Add checkboxes to what kind of password to generate (e.g. weird characters, only alphanumeric, length). See [R5-password_generation_options.md](R5-password_generation_options.md).
+- [ ] Add alert if password is re-used in other accounts. See [R6-password_reuse_alert.md](R6-password_reuse_alert.md).
 - [x] Allow users to change theme between light and dark through the whole interface
 - [x] If user wants to create a new safe on an existing safe image, it should detect the current image is already a safe and give warning before user attempt to overwrite it.
 

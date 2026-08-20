@@ -57,6 +57,36 @@ Implemented when: export dialog warns of plaintext, file round-trips cleanly
 through `Account.fromJson(Account.toJson())`, and import merges without
 duplicating existing accounts (matched by `Account.id`).
 
+## Implementation Breakdown
+
+R4 is large enough to ship in slices — each independently testable and mergeable:
+
+1. **Export JSON/CSV** — `exportToJson` / `exportToCsv` functions + file-save path; no UI changes yet.
+2. **Plaintext warning dialog** — reusable `ConfirmDialog`; wire to export flow.
+3. **Import JSON/CSV** — `importFromJson` / `importFromCsv` parse functions + `isDirty = true`.
+4. **Conflict detection** — `detectConflicts(incoming, existing)` + conflict dialog (Skip / Replace / Cancel).
+5. **Entry point** — `⋮` overflow menu items in `AccountListScreen` AppBar wiring everything together.
+
+## Unit Tests
+
+### Export
+- `exportToJson(accounts)` → JSON parses back to identical `List<Account>` via `Account.fromJson`
+- `exportToJson([])` → valid empty JSON array, no error
+- `exportToCsv(accounts)` → header row matches Bitwarden format (`name,username,password,url,notes`)
+- `exportToCsv(accounts)` → each data row has correct field count equal to header count
+- `exportToCsv([])` → header-only CSV, no crash
+
+### Import
+- `importFromJson(json)` → round-trips losslessly through `Account.fromJson(Account.toJson())`
+- `importFromCsv(csv)` → parses Bitwarden-format CSV into `List<Account>` with correct fields
+- `importFromCsv` with missing optional columns → defaults to empty string, no throw
+
+### Conflict resolution
+- `detectConflicts(incoming, existing)` where IDs overlap → returns matching account names
+- `detectConflicts` where no IDs overlap → returns empty list
+- `mergeWithSkip(incoming, existing)` → conflicting IDs absent; non-conflicting added; `isDirty = true`
+- `mergeWithReplace(incoming, existing)` → conflicting IDs replaced; non-conflicting added; `isDirty = true`
+
 ---
 
 ## Visualisation
